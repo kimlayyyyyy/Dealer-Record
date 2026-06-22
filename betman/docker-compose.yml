@@ -1,0 +1,63 @@
+version: "3.8"
+services:
+  betman:
+    build:
+      context: ./dealer-viewer
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - /data/recordings:/recordings:ro
+    restart: always
+    depends_on:
+      - recorder-api
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+  recorder:
+    build:
+      context: ./rtmp-recorder
+      dockerfile: Dockerfile
+    volumes:
+      - /data/recordings:/recordings
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+  redis:
+    image: redis:7-alpine
+    container_name: betman-redis
+    restart: always
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+  recorder-api:
+    build:
+      context: ./rtmp-recorder
+      dockerfile: Dockerfile.recorder-api
+    volumes:
+      - /data/recordings:/recordings
+    restart: always
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

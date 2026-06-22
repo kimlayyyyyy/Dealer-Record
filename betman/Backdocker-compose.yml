@@ -1,0 +1,30 @@
+version: "3.8"
+
+services:
+  betman:
+    build:
+      context: ./dealer-viewer
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - /data/recordings:/recordings:ro
+    restart: unless-stopped
+    depends_on:
+      - recorder-api
+
+  recorder:
+    build:
+      context: ./rtmp-recorder
+      dockerfile: Dockerfile
+    volumes:
+      - /data/recordings:/recordings
+    restart: unless-stopped
+
+  recorder-api:
+    build:
+      context: ./rtmp-recorder
+      dockerfile: Dockerfile.recorder-api
+    volumes:
+      - /data/recordings:/recordings
+    restart: unless-stopped

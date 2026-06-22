@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Betman Multi Stream</title>
+  <script src="hls.min.js"></script>
+  <link rel="icon" type="image/x-icon" href="image/favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ── BETMAN Loader ──────────────────────────────────────── -->
+  <div id="betman-loader">
+    <div class="loader-scan"></div>
+    <div class="loader-corner tl"></div>
+    <div class="loader-corner tr"></div>
+    <div class="loader-corner bl"></div>
+    <div class="loader-corner br"></div>
+
+    <div class="loader-logo">
+      <div class="loader-logo-text">BETMAN</div>
+      <div class="loader-sub">Multi Stream // Initializing</div>
+    </div>
+
+    <div class="loader-bar-wrap">
+      <div class="loader-bar-track">
+        <div class="loader-bar-fill" id="loader-fill"></div>
+      </div>
+      <div class="loader-status">
+        <span id="loader-msg">LOADING STREAMS...</span>
+        <span class="loader-pct" id="loader-pct" style="display:none">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="logo">
+      <!-- ✏️ Change the src path below to your own logo image path -->
+      <img src="./image/betman.png" alt="Betman Logo">
+      MULTI VIEW
+    </div>
+    <div class="header-right">
+      <a class="btn" href="nvr.html" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor">
+          <path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/>
+        </svg> PLAYBACK
+      </a>
+      <button class="btn" onclick="togglePageFullscreen()" id="page-fs-btn" title="Browser fullscreen">
+        <svg id="page-fs-icon" viewBox="0 0 24 24">
+          <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+        </svg> FULLSCREEN
+      </button>
+      <button class="btn" onclick="refreshAll()" title="Restart all active streams">
+        <svg viewBox="0 0 24 24">
+          <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4a8 8 0 0 0-8 8 8 8 0 0 0 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18a6 6 0 0 1-6-6 6 6 0 0 1 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+        </svg> REFRESH
+      </button>
+      <div class="refresh-wrap">
+        <span class="refresh-label">REFRESH</span>
+        <select class="refresh-select" id="refresh-select" onchange="setRefresh(this.value)">
+          <option value="0">OFF</option>
+          <option value="1">1s</option>
+          <option value="5">5s</option>
+          <option value="15">15s</option>
+          <option value="30">30s</option>
+          <option value="60">1m</option>
+          <option value="300">5m</option>
+        </select>
+        <span class="refresh-countdown off" id="refresh-countdown">—</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid-wrap">
+    <div class="stream-grid" id="stream-grid"></div>
+  </div>
+
+  <!-- Fullscreen modal -->
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">—</div>
+      <div class="modal-controls">
+        <div class="vol-wrap">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+          </svg>
+          <input type="range" id="modal-volume" min="0" max="1" step="0.05" value="1"
+            oninput="setModalVolume(this.value)">
+        </div>
+        <button class="btn" id="modal-pause-btn" onclick="toggleModalPause()">
+          <svg id="modal-pause-icon" viewBox="0 0 24 24">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+          </svg> PAUSE
+        </button>
+        <button class="btn" id="modal-dealer-btn" onclick="toggleDealerView()">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+          </svg> DEALER
+        </button>
+        <button class="btn" id="modal-mute-btn" onclick="toggleModalMute()">
+          <svg id="modal-mute-icon" viewBox="0 0 24 24">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+          </svg> MUTE
+        </button>
+        <button class="btn" id="modal-rec-btn" onclick="toggleRecord()">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" />
+          </svg> RECORD
+        </button>
+        <span class="rec-time" id="rec-time">00:00</span>
+        <span class="rec-fmt" id="rec-fmt-badge"
+          style="display:none;font-size:9px;color:var(--accent);background:rgba(232,255,71,0.12);border:1px solid rgba(232,255,71,0.3);border-radius:3px;padding:2px 6px;letter-spacing:0.06em;font-weight:600;"></span>
+        <button class="btn" onclick="takeSnapshot()">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 15.2A3.2 3.2 0 1 1 12 8.8a3.2 3.2 0 0 1 0 6.4zM9 2L7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9z" />
+          </svg> CAPTURE
+        </button>
+        <button class="btn" id="modal-fs-btn" onclick="toggleModalFullscreen()">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+          </svg> FULLSCREEN
+        </button>
+        <button class="btn" onclick="refreshModal()">
+          <svg viewBox="0 0 24 24">
+            <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4a8 8 0 0 0-8 8 8 8 0 0 0 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18a6 6 0 0 1-6-6 6 6 0 0 1 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+          </svg> REFRESH
+        </button>
+        <button class="btn" onclick="prevStream()" title="Previous stream">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+          </svg> PREV
+        </button>
+        <button class="btn" onclick="nextStream()" title="Next stream">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 3.9V8.1L8.5 12zM16 6h2v12h-2z" />
+          </svg> NEXT
+        </button>
+        <button class="btn" onclick="closeModal()">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+          </svg> CLOSE
+        </button>
+      </div>
+    </div>
+    <div class="modal-video-wrap" id="modal-video-wrap">
+      <video id="modal-video" autoplay muted playsinline disablepictureinpicture controlsList="nofullscreen"
+        title="Double-click to close"></video>
+      <div class="modal-spinner"></div>
+      <div id="zoom-badge">1.0×</div>
+    </div>
+    <!-- Network stats bar -->
+    <div class="modal-net-bar">
+      <span><span class="net-label">TRAFFIC</span><span id="net-bitrate" class="net-good">—</span></span>
+      <span><span class="net-label">BUFFER</span><span id="net-buffer">—</span></span>
+      <span><span class="net-label">DROPPED</span><span id="net-dropped">0</span></span>
+      <span><span class="net-label">LEVEL</span><span id="net-level">—</span></span>
+      <span>
+        <span class="net-label">QUALITY</span>
+        <select id="modal-quality-select" class="refresh-select" onchange="setModalLevel(this.value)"
+          style="font-size:10px;padding:2px 20px 2px 6px;">
+          <option value="-1">AUTO</option>
+        </select>
+      </span>
+      <span><span class="net-label">LATENCY</span><span id="net-latency">—</span></span>
+    </div>
+    <div class="modal-error-bar" id="modal-error-bar">
+      <span>⚠</span><span id="modal-error-msg">Stream error</span>
+      <button class="btn" onclick="refreshModal()">↺ RETRY</button>
+    </div>
+    <div class="snap-strip" id="snap-strip"></div>
+  </div>
+
+  <canvas id="snap-canvas"></canvas>
+
+  <div id="toast-container"></div>
+  <div id="intro" onclick="skipIntro()">
+    <img id="intro-logo" src="./image/loading.png">
+    <div id="intro-loader">
+      <div id="intro-loader-label"> LOADING <span id="intro-pct">0%</span></div>
+      <div id="intro-bar-wrap">
+        <div id="intro-bar"></div>
+      </div>
+    </div>
+    <div id="intro-skip">CLICK ANYWHERE TO ENTER</div>
+  </div>
+
+  <script src="app.js?v=2"></script>
+
+</body>
+
+</html>

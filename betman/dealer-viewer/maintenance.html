@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maintenance — WYNN</title>
+<link rel="icon" type="image/x-icon" href="images/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0806;
+  --panel: #15110b;
+  --border: #2e2517;
+  --gold: #c9a55c;
+  --gold-bright: #e2c184;
+  --text: #e8ddc8;
+  --muted: #8a8070;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% 25%, #16110a 0%, var(--bg) 60%, #050403 100%);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+
+.scene { display: flex; flex-direction: column; align-items: center; gap: 22px; max-width: 540px; text-align: center; }
+
+/* ── Gear icon ── */
+.gear-wrap { position: relative; width: 130px; height: 100px; margin-bottom: 6px; }
+.gear { position: absolute; }
+.gear svg { display: block; }
+.gear-back {
+  top: 18px; left: 0; width: 70px; height: 70px;
+  animation: spin-slow 8s linear infinite;
+}
+.gear-front {
+  top: 0; left: 52px; width: 56px; height: 56px;
+  animation: spin-slow-rev 6s linear infinite;
+}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes spin-slow-rev { to { transform: rotate(-360deg); } }
+
+.status-word {
+  font-size: 36px; font-weight: 800; letter-spacing: -0.02em;
+  color: var(--text);
+}
+.status-word span { color: var(--gold-bright); }
+.status-sub {
+  font-size: 15px; color: var(--muted); line-height: 1.6;
+}
+
+.btn-row { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
+  padding: 12px 26px; border-radius: 9px; cursor: pointer; transition: all .15s;
+  letter-spacing: 0.01em; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+  color: #16110a; border: none;
+}
+.btn-primary:hover { filter: brightness(1.08); box-shadow: 0 6px 20px rgba(201,165,92,0.25); }
+.btn-secondary {
+  background: transparent; color: var(--text); border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--gold); color: var(--gold-bright); }
+
+.footer-note {
+  font-size: 10px; color: #4a4030; letter-spacing: 0.1em; margin-top: 28px;
+}
+</style>
+</head>
+<body>
+
+<div class="scene">
+
+  <div class="gear-wrap">
+    <div class="gear gear-back">
+      <svg viewBox="0 0 24 24" width="70" height="70" fill="none" stroke="#5a4f3a" stroke-width="1.4">
+        <path d="M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+        <path d="M19.4 13a7.4 7.4 0 000-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 00-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 00-1.7 1l-2.5-1-2 3.5L6.4 11a7.4 7.4 0 000 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.8 1.7 1l.4 2.9h4l.4-2.9c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13z"/>
+      </svg>
+    </div>
+    <div class="gear gear-front">
+      <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="var(--gold-bright)" stroke-width="1.6">
+        <path d="M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+        <path d="M19.4 13a7.4 7.4 0 000-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 00-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 00-1.7 1l-2.5-1-2 3.5L6.4 11a7.4 7.4 0 000 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.8 1.7 1l.4 2.9h4l.4-2.9c.6-.2 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="status-word">Site is under <span>maintenance</span></div>
+  <div class="status-sub">We're working hard to improve the experience. Stay tuned!</div>
+
+  <div class="btn-row">
+    <a class="btn btn-primary" href="mailto:support@wynn.example">Contact Us</a>
+    <button class="btn btn-secondary" onclick="location.reload()">Reload</button>
+  </div>
+
+  <div class="footer-note">WYNN MONITORING</div>
+
+</div>
+
+</body>
+</html>

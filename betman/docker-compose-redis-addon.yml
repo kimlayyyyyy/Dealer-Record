@@ -1,0 +1,21 @@
+# ── Add this Redis service to your existing docker-compose.yml ──
+# (under your top-level `services:` key, alongside recorder/recorder-api/web)
+
+  redis:
+    image: redis:7-alpine
+    container_name: betman-redis
+    restart: always
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+# ── Then add these two lines to your recorder-api service ──
+#   environment:
+#     - REDIS_HOST=redis
+#     - REDIS_PORT=6379
+#   depends_on:
+#     redis:
+#       condition: service_healthy

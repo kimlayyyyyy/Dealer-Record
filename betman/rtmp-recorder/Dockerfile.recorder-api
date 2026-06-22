@@ -1,0 +1,13 @@
+FROM python:3.11-alpine
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir redis
+
+COPY recordings_api.py .
+
+VOLUME /recordings
+
+EXPOSE 8090
+
+CMD ["python3", "recordings_api.py", "--port", "8090", "--dir", "/recordings"]

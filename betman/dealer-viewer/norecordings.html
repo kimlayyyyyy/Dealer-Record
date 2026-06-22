@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Betman Recordings</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c;
+  --panel:#13141a;
+  --border:#23252e;
+  --accent:#e8ff47;
+  --text:#e6e6ea;
+  --muted:#7a7d8a;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;min-height:100vh;}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--panel);}
+header .title{font-weight:600;letter-spacing:0.08em;font-size:15px}
+header .title span{color:var(--accent)}
+header a.back{color:var(--muted);text-decoration:none;font-size:12px;border:1px solid var(--border);padding:6px 12px;border-radius:4px;transition:.15s;}
+header a.back:hover{color:var(--accent);border-color:var(--accent)}
+.wrap{display:flex;min-height:calc(100vh - 53px)}
+.sidebar{width:220px;border-right:1px solid var(--border);background:var(--panel);overflow-y:auto;flex-shrink:0;}
+.sidebar-item{padding:12px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;transition:.12s;}
+.sidebar-item:hover{background:rgba(232,255,71,0.06)}
+.sidebar-item.active{background:rgba(232,255,71,0.1);color:var(--accent);border-left:3px solid var(--accent);}
+.sidebar-item .key{color:var(--muted);font-size:11px}
+.sidebar-item.active .key{color:var(--accent)}
+.content{flex:1;padding:20px;overflow-y:auto}
+.content h2{font-size:14px;letter-spacing:0.06em;margin-bottom:14px;color:var(--muted)}
+.content h2 span{color:var(--accent)}
+.file-list{display:flex;flex-direction:column;gap:6px;max-width:700px}
+.file-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:13px;transition:.12s;}
+.file-item:hover{border-color:var(--accent);color:var(--accent)}
+.file-item .size{color:var(--muted);font-size:11px}
+.file-item.playing{border-color:var(--accent);background:rgba(232,255,71,0.06)}
+.file-item .left{flex:1;display:flex;align-items:center;gap:10px;cursor:pointer}
+.file-item .actions{display:flex;align-items:center;gap:10px}
+.del-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:4px;padding:4px 8px;font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:.12s;}
+.del-btn:hover{border-color:#ff4d4d;color:#ff4d4d}
+.table-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;max-width:700px;gap:14px;flex-wrap:wrap;}
+.table-toolbar .info{font-size:11px;color:var(--muted)}
+.date-select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;}
+.date-select:focus{outline:none;border-color:var(--accent)}
+.pagination{display:flex;align-items:center;gap:6px;margin-top:14px;max-width:700px;flex-wrap:wrap;}
+.page-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 12px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:.12s;}
+.page-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.page-btn:disabled{opacity:0.3;cursor:default}
+.page-btn.active{background:rgba(232,255,71,0.12);border-color:var(--accent);color:var(--accent)}
+.page-dots{color:var(--muted);font-size:11px;padding:0 4px}
+.danger-btn{background:none;border:1px solid #ff4d4d;color:#ff4d4d;border-radius:4px;padding:6px 12px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:.12s;}
+.danger-btn:hover{background:rgba(255,77,77,0.1)}
+.empty{color:var(--muted);font-size:13px;padding:20px 0}
+.loading{color:var(--muted);font-size:12px;padding:10px 0}
+
+/* ── Time Range Picker ── */
+.timerange-bar{
+  background:var(--panel);border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px;margin-bottom:16px;max-width:700px;
+}
+.timerange-bar .tr-title{font-size:11px;color:var(--accent);letter-spacing:0.08em;margin-bottom:10px;}
+.timerange-inputs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tr-label{font-size:11px;color:var(--muted);}
+.tr-input{
+  background:var(--bg);color:var(--text);border:1px solid var(--border);
+  border-radius:4px;padding:6px 10px;font-size:12px;
+  font-family:'JetBrains Mono',monospace;width:90px;
+}
+.tr-input:focus{outline:none;border-color:var(--accent)}
+.tr-sep{color:var(--muted);font-size:12px;}
+.tr-play-btn{
+  background:var(--accent);color:#0a0a0c;border:none;
+  border-radius:4px;padding:7px 16px;font-size:12px;font-weight:600;
+  font-family:'JetBrains Mono',monospace;cursor:pointer;transition:.12s;
+  letter-spacing:0.05em;
+}
+.tr-play-btn:hover{opacity:0.85}
+.tr-play-btn:disabled{opacity:0.4;cursor:default}
+.tr-info{font-size:11px;color:var(--muted);margin-top:8px;}
+.tr-info span{color:var(--accent)}
+
+/* ── Player Modal ── */
+.player-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(10,10,12,0.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;}
+.player-overlay.show{display:flex}
+.player-modal{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;max-width:980px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.player-modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.player-title{font-size:12px;color:var(--muted);letter-spacing:0.05em}
+.player-title span{color:var(--accent)}
+.player-close{background:none;border:1px solid var(--border);color:var(--text);border-radius:4px;width:28px;height:28px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:.12s;}
+.player-close:hover{border-color:#ff4d4d;color:#ff4d4d}
+.player-modal video{width:100%;border-radius:6px;background:#000;max-height:72vh}
+.player-queue{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;}
+.queue-chip{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:10px;color:var(--muted);cursor:pointer;transition:.12s;}
+.queue-chip:hover{border-color:var(--accent);color:var(--accent)}
+.queue-chip.active-chip{border-color:var(--accent);color:var(--accent);background:rgba(232,255,71,0.08)}
+.player-nav{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.nav-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:.12s;}
+.nav-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.nav-btn:disabled{opacity:0.3;cursor:default}
+.nav-info{font-size:11px;color:var(--muted);flex:1;text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">BETMAN <span>RECORDINGS</span></div>
+  <div style="display:flex;align-items:center;gap:14px">
+    <span id="disk-usage" style="font-size:11px;color:var(--muted)">—</span>
+    <a class="back" href="index.html">← BACK TO LIVE</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="content">
+    <h2 id="content-title">SELECT A TABLE</h2>
+
+    <!-- Time Range Picker -->
+    <div class="timerange-bar" id="timerange-bar" style="display:none">
+      <div class="tr-title">⏱ PLAYBACK TIME RANGE</div>
+      <div class="timerange-inputs">
+        <span class="tr-label">DATE</span>
+        <select id="tr-date" class="date-select" style="width:130px"></select>
+        <span class="tr-sep">FROM</span>
+        <input id="tr-from" class="tr-input" type="time" value="00:00">
+        <span class="tr-sep">TO</span>
+        <input id="tr-to" class="tr-input" type="time" value="23:59">
+        <button class="tr-play-btn" id="tr-play-btn" onclick="playTimeRange()">▶ PLAY RANGE</button>
+      </div>
+      <div class="tr-info" id="tr-info">Select a date and time range then click PLAY RANGE</div>
+    </div>
+
+    <div class="table-toolbar" id="table-toolbar" style="display:none">
+      <span class="info" id="table-info">—</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <select id="page-size" class="date-select" onchange="onPageSizeChange()">
+          <option value="10">SHOW 10</option>
+          <option value="20" selected>SHOW 20</option>
+          <option value="40">SHOW 40</option>
+          <option value="50">SHOW 50</option>
+        </select>
+        <select id="date-filter" class="date-select" onchange="onDateFilterChange()">
+          <option value="">ALL DATES</option>
+        </select>
+        <button class="danger-btn" id="delete-day-btn" onclick="deleteDayFiles()" style="display:none">DELETE THIS DAY</button>
+        <button class="danger-btn" id="delete-all-btn" onclick="deleteAllFiles()">DELETE ALL</button>
+      </div>
+    </div>
+
+    <div class="file-list" id="file-list"><div class="empty">Choose a table from the left to view recordings.</div></div>
+    <div class="pagination" id="pagination" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Player Modal -->
+<div class="player-overlay" id="player-overlay" onclick="if(event.target===this) closePlayer()">
+  <div class="player-modal">
+    <div class="player-modal-header">
+      <div class="player-title">NOW PLAYING: <span id="player-name">—</span></div>
+      <button class="player-close" onclick="closePlayer()" title="Close">✕</button>
+    </div>
+    <video id="player" controls></video>
+    <div class="player-nav" id="player-nav" style="display:none">
+      <button class="nav-btn" id="nav-prev" onclick="playQueueIndex(queueIndex-1)">‹ PREV</button>
+      <span class="nav-info" id="nav-info">—</span>
+      <button class="nav-btn" id="nav-next" onclick="playQueueIndex(queueIndex+1)">NEXT ›</button>
+    </div>
+    <div class="player-queue" id="player-queue"></div>
+  </div>
+</div>
+
+<script>
+const TABLES = [
+  { name: "Local-BAC01", key: "bac01" },
+  { name: "Local-BAC02", key: "bac02" },
+  { name: "Local-BAC03", key: "bac03" },
+  { name: "Local-BAC05", key: "bac05" },
+  { name: "Local-BAC06", key: "bac06" },
+  { name: "Local-BAC07", key: "bac07" },
+  { name: "Local-BAC08", key: "bac08" },
+  { name: "Local-BAC09", key: "bac09" },
+  { name: "Local-DT01",  key: "dt01"  },
+  { name: "Local-NN01",  key: "nn01"  },
+  { name: "Local-SD01",  key: "sd01"  },
+  { name: "Local-SB01",  key: "sb01"  },
+  { name: "Local-SG01",  key: "3k01"  },
+  { name: "Local-RL01",  key: "rol301"},
+  { name: "Local-MJ01",  key: "mj01"  },
+];
+
+const RECORDINGS_BASE = "/recordings/";
+const API_BASE = "/api";
+
+const sidebar       = document.getElementById('sidebar');
+const fileList      = document.getElementById('file-list');
+const contentTitle  = document.getElementById('content-title');
+const tableToolbar  = document.getElementById('table-toolbar');
+const tableInfo     = document.getElementById('table-info');
+const playerOverlay = document.getElementById('player-overlay');
+const playerEl      = document.getElementById('player');
+const playerName    = document.getElementById('player-name');
+const diskUsageEl   = document.getElementById('disk-usage');
+
+let activeKey   = null;
+let activeTable = null;
+let allFiles    = [];
+let selectedDate = "";
+let pageSize    = 20;
+let currentPage = 1;
+
+// Queue for time-range playback
+let queue      = [];   // array of {name, url}
+let queueIndex = -1;
+
+// ── Sidebar ──────────────────────────────────────────────────────────────────
+TABLES.forEach(t => {
+  const item = document.createElement('div');
+  item.className = 'sidebar-item';
+  item.dataset.key = t.key;
+  item.innerHTML = `<span>${t.name}</span><span class="key">${t.key}</span>`;
+  item.onclick = () => selectTable(t);
+  sidebar.appendChild(item);
+});
+
+loadDiskUsage();
+
+const urlParams = new URLSearchParams(window.location.search);
+const preselectKey = urlParams.get('key');
+if (preselectKey) {
+  const match = TABLES.find(t => t.key === preselectKey);
+  if (match) selectTable(match);
+}
+
+async function loadDiskUsage() {
+  try {
+    const res = await fetch(API_BASE + '/usage');
+    const data = await res.json();
+    diskUsageEl.textContent = `RECORDINGS: ${data.total_recordings_gb} GB · FREE: ${data.disk_free_gb} GB`;
+  } catch(e) { diskUsageEl.textContent = ''; }
+}
+
+async function selectTable(table) {
+  activeKey   = table.key;
+  activeTable = table;
+  document.querySelectorAll('.sidebar-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.key === table.key)
+  );
+  contentTitle.innerHTML = `RECORDINGS — <span>${table.name}</span>`;
+  fileList.innerHTML = '<div class="loading">Loading file list...</div>';
+  tableToolbar.style.display = 'none';
+  document.getElementById('timerange-bar').style.display = 'none';
+  closePlayer();
+  selectedDate = "";
+  currentPage = 1;
+  await loadFileList(table);
+}
+
+function fileDate(filename) { return filename.slice(0,10); }
+
+// Parse YYYY-MM-DD_HH-MM-SS.mp4 → Date object
+function fileDateTime(filename) {
+  const m = filename.match(/^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4]}`);
+}
+
+async function loadFileList(table) {
+  try {
+    const res  = await fetch(`${API_BASE}/list?key=${encodeURIComponent(table.key)}`);
+    const data = await res.json();
+    allFiles = data.files || [];
+
+    if (allFiles.length === 0) {
+      fileList.innerHTML = '<div class="empty">No recordings found for this table yet.</div>';
+      tableToolbar.style.display = 'none';
+      return;
+    }
+
+    tableToolbar.style.display = 'flex';
+    document.getElementById('timerange-bar').style.display = 'block';
+    buildDateFilter();
+    buildTrDateFilter();
+    renderFiles(table);
+  } catch(e) {
+    fileList.innerHTML = '<div class="empty">Error loading recordings.</div>';
+    tableToolbar.style.display = 'none';
+  }
+}
+
+// ── Date filters ─────────────────────────────────────────────────────────────
+function getDates() {
+  return [...new Set(allFiles.map(f => fileDate(f.name)))].sort().reverse();
+}
+
+function buildDateFilter() {
+  const sel  = document.getElementById('date-filter');
+  const dates = getDates();
+  const prev = selectedDate;
+  sel.innerHTML = '<option value="">ALL DATES</option>';
+  dates.forEach(d => {
+    const count = allFiles.filter(f => fileDate(f.name) === d).length;
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = `${d}  (${count} file${count>1?'s':''})`;
+    sel.appendChild(opt);
+  });
+  selectedDate = dates.includes(prev) ? prev : "";
+  sel.value = selectedDate;
+}
+
+function buildTrDateFilter() {
+  const sel   = document.getElementById('tr-date');
+  const dates = getDates();
+  sel.innerHTML = '';
+  dates.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = d;
+    sel.appendChild(opt);
+  });
+  updateTrInfo();
+}
+
+function onDateFilterChange() {
+  selectedDate = document.getElementById('date-filter').value;
+  currentPage = 1;
+  renderFiles(activeTable);
+}
+
+function onPageSizeChange() {
+  pageSize = parseInt(document.getElementById('page-size').value, 10);
+  currentPage = 1;
+  renderFiles(activeTable);
+}
+
+// ── Time range picker ─────────────────────────────────────────────────────────
+document.getElementById('tr-date') && document.getElementById('tr-date').addEventListener('change', updateTrInfo);
+document.getElementById('tr-from').addEventListener('change', updateTrInfo);
+document.getElementById('tr-to').addEventListener('change',   updateTrInfo);
+
+function updateTrInfo() {
+  const date = document.getElementById('tr-date').value;
+  const from = document.getElementById('tr-from').value;
+  const to   = document.getElementById('tr-to').value;
+  if (!date) return;
+
+  const matched = getFilesInRange(date, from, to);
+  const infoEl  = document.getElementById('tr-info');
+  if (matched.length === 0) {
+    infoEl.innerHTML = `No segments found for <span>${date} ${from}–${to}</span>`;
+  } else {
+    const totalMb = matched.reduce((s,f) => s + f.size_mb, 0);
+    infoEl.innerHTML = `<span>${matched.length}</span> segment(s) · <span>${totalMb.toFixed(0)} MB</span> · ${from} → ${to} on <span>${date}</span>`;
+  }
+}
+
+function getFilesInRange(date, fromTime, toTime) {
+  const [fh, fm] = fromTime.split(':').map(Number);
+  const [th, tm] = toTime.split(':').map(Number);
+  const fromMin  = fh * 60 + fm;
+  const toMin    = th * 60 + tm;
+
+  return allFiles
+    .filter(f => {
+      if (fileDate(f.name) !== date) return false;
+      const dt = fileDateTime(f.name);
+      if (!dt) return false;
+      const fileMin = dt.getHours() * 60 + dt.getMinutes();
+      // Include segment if it starts before toTime AND ends after fromTime
+      // Assume each segment is 10 min (600s) — adjust if needed
+      const segEndMin = fileMin + 10;
+      return fileMin <= toMin && segEndMin >= fromMin;
+    })
+    .sort((a,b) => a.name.localeCompare(b.name));
+}
+
+function playTimeRange() {
+  const date = document.getElementById('tr-date').value;
+  const from = document.getElementById('tr-from').value;
+  const to   = document.getElementById('tr-to').value;
+  if (!date || !activeTable) return;
+
+  const matched = getFilesInRange(date, from, to);
+  if (matched.length === 0) {
+    alert('No segments found for this time range.');
+    return;
+  }
+
+  // Build queue
+  queue = matched.map(f => ({
+    name: f.name,
+    url:  RECORDINGS_BASE + activeTable.key + '/' + f.name
+  }));
+  playQueueIndex(0);
+}
+
+function playQueueIndex(idx) {
+  if (idx < 0 || idx >= queue.length) return;
+  queueIndex = idx;
+
+  const item = queue[idx];
+  playerEl.src  = item.url;
+  playerName.textContent = `${activeTable.name} — ${item.name.replace('.mp4','').replace('_','  ')}`;
+  playerOverlay.classList.add('show');
+  playerEl.play().catch(()=>{});
+
+  // Nav bar
+  const navEl   = document.getElementById('player-nav');
+  const navInfo = document.getElementById('nav-info');
+  const navPrev = document.getElementById('nav-prev');
+  const navNext = document.getElementById('nav-next');
+
+  if (queue.length > 1) {
+    navEl.style.display = 'flex';
+    navInfo.textContent = `SEGMENT ${idx+1} / ${queue.length}`;
+    navPrev.disabled = idx === 0;
+    navNext.disabled = idx === queue.length - 1;
+  } else {
+    navEl.style.display = 'none';
+  }
+
+  // Queue chips
+  const queueEl = document.getElementById('player-queue');
+  queueEl.innerHTML = '';
+  queue.forEach((q, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'queue-chip' + (i === idx ? ' active-chip' : '');
+    chip.textContent = q.name.replace('.mp4','').slice(11); // show HH-MM-SS
+    chip.onclick = () => playQueueIndex(i);
+    queueEl.appendChild(chip);
+  });
+
+  // Highlight file list item
+  document.querySelectorAll('.file-item').forEach(el =>
+    el.classList.toggle('playing', el.dataset.file === item.name)
+  );
+}
+
+// Auto-advance to next segment when current ends
+playerEl.addEventListener('ended', () => {
+  if (queueIndex >= 0 && queueIndex < queue.length - 1) {
+    playQueueIndex(queueIndex + 1);
+  }
+});
+
+// ── File list ─────────────────────────────────────────────────────────────────
+function renderPagination(totalFiles) {
+  const pagEl      = document.getElementById('pagination');
+  const totalPages = Math.ceil(totalFiles / pageSize);
+  if (totalPages <= 1) { pagEl.style.display='none'; pagEl.innerHTML=''; return; }
+  pagEl.style.display = 'flex';
+  pagEl.innerHTML = '';
+  const mkBtn = (label, page, disabled, active) => {
+    const b = document.createElement('button');
+    b.className = 'page-btn' + (active?' active':'');
+    b.textContent = label;
+    b.disabled = disabled;
+    if (!disabled) b.onclick = () => goToPage(page);
+    return b;
+  };
+  pagEl.appendChild(mkBtn('‹ PREV', currentPage-1, currentPage===1, false));
+  let start = Math.max(1, currentPage-3);
+  let end   = Math.min(totalPages, start+6);
+  start = Math.max(1, end-6);
+  if (start > 1) {
+    pagEl.appendChild(mkBtn('1', 1, false, currentPage===1));
+    if (start > 2) { const d=document.createElement('span'); d.className='page-dots'; d.textContent='…'; pagEl.appendChild(d); }
+  }
+  for (let p=start; p<=end; p++) {
+    if (p===1 && start>1) continue;
+    pagEl.appendChild(mkBtn(String(p), p, false, p===currentPage));
+  }
+  if (end < totalPages) {
+    if (end < totalPages-1) { const d=document.createElement('span'); d.className='page-dots'; d.textContent='…'; pagEl.appendChild(d); }
+    pagEl.appendChild(mkBtn(String(totalPages), totalPages, false, currentPage===totalPages));
+  }
+  pagEl.appendChild(mkBtn('NEXT ›', currentPage+1, currentPage===totalPages, false));
+}
+
+function renderFiles(table) {
+  const files = selectedDate
+    ? allFiles.filter(f => fileDate(f.name) === selectedDate)
+    : allFiles;
+
+  const delDayBtn = document.getElementById('delete-day-btn');
+  delDayBtn.style.display = selectedDate ? 'inline-block' : 'none';
+  delDayBtn.textContent = `DELETE ${selectedDate}`;
+
+  const totalMb    = files.reduce((s,f) => s+f.size_mb, 0);
+  const allTotalMb = allFiles.reduce((s,f) => s+f.size_mb, 0);
+
+  if (files.length === 0) {
+    tableInfo.textContent = `0 files (of ${allFiles.length} total · ${(allTotalMb/1024).toFixed(2)} GB)`;
+    fileList.innerHTML = '<div class="empty">No recordings for this date.</div>';
+    document.getElementById('pagination').style.display = 'none';
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(files.length / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const startIdx = (currentPage-1)*pageSize;
+  const pageFiles = files.slice(startIdx, startIdx+pageSize);
+
+  tableInfo.textContent = selectedDate
+    ? `${files.length} file(s) · ${(totalMb/1024).toFixed(2)} GB  (total ${allFiles.length} · ${(allTotalMb/1024).toFixed(2)} GB) — page ${currentPage}/${totalPages}`
+    : `${files.length} file(s) · ${(totalMb/1024).toFixed(2)} GB — page ${currentPage}/${totalPages}`;
+
+  fileList.innerHTML = '';
+  pageFiles.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'file-item';
+    row.dataset.file = f.name;
+    const label = f.name.replace('.mp4','').replace('_','  ');
+    row.innerHTML = `
+      <div class="left"><span>${label}</span></div>
+      <div class="actions">
+        <span class="size">${f.size_mb} MB</span>
+        <span class="size" style="cursor:pointer">▶ PLAY</span>
+        <button class="del-btn">DELETE</button>
+      </div>`;
+    row.querySelector('.left').onclick = () => playSingle(table, f.name, row);
+    row.querySelector('.size:nth-of-type(2)').onclick = () => playSingle(table, f.name, row);
+    row.querySelector('.del-btn').onclick = e => { e.stopPropagation(); deleteFile(table, f.name, row); };
+    fileList.appendChild(row);
+  });
+
+  renderPagination(files.length);
+}
+
+function goToPage(p) {
+  currentPage = p;
+  renderFiles(activeTable);
+  fileList.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ── Single file play ──────────────────────────────────────────────────────────
+function playSingle(table, file, rowEl) {
+  // Set queue to just this one file
+  queue = [{ name: file, url: RECORDINGS_BASE + table.key + '/' + file }];
+  queueIndex = 0;
+
+  playerEl.src = queue[0].url;
+  playerName.textContent = `${table.name} — ${file.replace('.mp4','').replace('_','  ')}`;
+  playerOverlay.classList.add('show');
+  playerEl.play().catch(()=>{});
+
+  document.getElementById('player-nav').style.display = 'none';
+  document.getElementById('player-queue').innerHTML = '';
+
+  document.querySelectorAll('.file-item').forEach(el =>
+    el.classList.toggle('playing', el.dataset.file === file)
+  );
+}
+
+function closePlayer() {
+  playerEl.pause();
+  playerEl.src = '';
+  playerOverlay.classList.remove('show');
+  queue = []; queueIndex = -1;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && playerOverlay.classList.contains('show')) closePlayer();
+});
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+async function deleteFile(table, file, rowEl) {
+  if (!confirm(`Delete "${file}"?\nThis cannot be undone.`)) return;
+  try {
+    const res  = await fetch(`${API_BASE}/file/${table.key}/${encodeURIComponent(file)}`, { method:'DELETE' });
+    const data = await res.json();
+    if (data.ok) { loadDiskUsage(); await loadFileList(table); }
+    else alert('Delete failed: ' + (data.error||'unknown'));
+  } catch(e) { alert('Delete failed: ' + e.message); }
+}
+
+async function deleteDayFiles() {
+  if (!activeTable || !selectedDate) return;
+  const filesForDay = allFiles.filter(f => fileDate(f.name) === selectedDate);
+  if (!filesForDay.length) return;
+  if (!confirm(`Delete ${filesForDay.length} file(s) for ${selectedDate}?\nThis cannot be undone.`)) return;
+  const btn = document.getElementById('delete-day-btn');
+  btn.disabled = true; btn.textContent = 'DELETING...';
+  let failed = 0;
+  for (const f of filesForDay) {
+    try {
+      const res = await fetch(`${API_BASE}/file/${activeTable.key}/${encodeURIComponent(f.name)}`, { method:'DELETE' });
+      const d   = await res.json();
+      if (!d.ok) failed++;
+    } catch(e) { failed++; }
+  }
+  selectedDate = ""; currentPage = 1;
+  btn.disabled = false;
+  loadDiskUsage();
+  await loadFileList(activeTable);
+  if (failed) alert(`${failed} file(s) failed to delete.`);
+}
+
+async function deleteAllFiles() {
+  if (!activeTable) return;
+  if (!confirm(`Delete ALL recordings for "${activeTable.name}"?`)) return;
+  if (!confirm(`Are you sure? This will permanently delete all files for ${activeTable.key}.`)) return;
+  try {
+    const res  = await fetch(`${API_BASE}/folder/${activeTable.key}`, { method:'DELETE' });
+    const data = await res.json();
+    if (data.ok) { closePlayer(); await loadFileList(activeTable); loadDiskUsage(); }
+    else alert('Delete failed: ' + (data.error||'unknown'));
+  } catch(e) { alert('Delete failed: ' + e.message); }
+}
+</script>
+</body>
+</html>

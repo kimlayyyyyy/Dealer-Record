@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Betman  Playback</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0c;
+  --panel:#13141a;
+  --panel2:#1a1b23;
+  --border:#23252e;
+  --accent:#e8ff47;
+  --accent2:#47c8ff;
+  --text:#e6e6ea;
+  --muted:#7a7d8a;
+  --red:#ff4d4d;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── Header ── */
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--panel);flex-shrink:0;gap:12px;}
+.logo{font-weight:600;font-size:14px;letter-spacing:0.1em;white-space:nowrap;}
+.logo span{color:var(--accent)}
+.header-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.hsel{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;}
+.hsel:focus{outline:none;border-color:var(--accent)}
+.hbtn{background:none;border:1px solid var(--border);color:var(--text);border-radius:4px;padding:5px 12px;font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;transition:.12s;white-space:nowrap;}
+.hbtn:hover{border-color:var(--accent);color:var(--accent)}
+.hbtn.primary{background:var(--accent);color:#0a0a0c;border-color:var(--accent);font-weight:600;}
+.hbtn.primary:hover{opacity:.85}
+a.hbtn{text-decoration:none;display:inline-flex;align-items:center;}
+#status{font-size:11px;color:var(--muted);white-space:nowrap;}
+#status span{color:var(--accent)}
+
+/* ── Main layout ── */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ── Sidebar ── */
+.sidebar{width:200px;border-right:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;flex-shrink:0;}
+.sidebar-title{font-size:10px;color:var(--muted);padding:10px 14px 6px;letter-spacing:0.08em;border-bottom:1px solid var(--border);}
+.sidebar-list{overflow-y:auto;flex:1;}
+.cam-item{padding:9px 14px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;transition:.1s;}
+.cam-item:hover{background:rgba(232,255,71,0.05)}
+.cam-item.active{background:rgba(232,255,71,0.1);color:var(--accent);border-left:3px solid var(--accent);}
+.cam-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0;}
+.cam-item.active .cam-dot{background:var(--accent)}
+.cam-item.has-data .cam-dot{background:#4dff91}
+
+/* ── Video area ── */
+.video-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.video-wrap{flex:1;background:#000;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;}
+video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;}
+.video-overlay{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;pointer-events:none;}
+.video-overlay.hidden{display:none}
+.overlay-icon{font-size:48px;opacity:.3;}
+.overlay-text{font-size:13px;color:var(--muted);text-align:center;line-height:1.8;}
+.seg-badge{position:absolute;top:10px;left:10px;background:rgba(10,10,12,0.75);border:1px solid var(--border);border-radius:4px;padding:4px 10px;font-size:11px;color:var(--muted);}
+.seg-badge span{color:var(--accent)}
+.loading-bar{position:absolute;bottom:0;left:0;height:2px;background:var(--accent);width:0%;transition:width .3s;}
+
+/* ── Timeline ── */
+.timeline-wrap{background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;padding:12px 16px 10px;}
+.tl-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:10px;}
+.tl-time{font-size:13px;color:var(--accent);letter-spacing:0.05em;min-width:60px;}
+.tl-seg-info{font-size:11px;color:var(--muted);flex:1;text-align:center;}
+.tl-seg-info span{color:var(--text)}
+.tl-controls{display:flex;align-items:center;gap:6px;}
+.tl-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:4px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:.12s;}
+.tl-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.tl-btn:disabled{opacity:.3;cursor:default}
+.tl-btn.active{background:rgba(232,255,71,0.12);border-color:var(--accent);color:var(--accent)}
+
+/* Timeline bar */
+.tl-bar-wrap{position:relative;height:48px;cursor:pointer;user-select:none;}
+.tl-bg{position:absolute;inset:0;background:var(--bg);border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+/* Hour grid lines */
+.tl-grid{position:absolute;inset:0;display:flex;}
+.tl-hour{flex:1;border-right:1px solid var(--border);position:relative;}
+.tl-hour:last-child{border-right:none}
+.tl-hour-label{position:absolute;bottom:2px;left:2px;font-size:9px;color:var(--muted);}
+/* Segment blocks */
+.tl-segments{position:absolute;inset:4px;}
+.seg-block{position:absolute;top:0;bottom:0;border-radius:2px;background:rgba(71,200,255,0.35);border:1px solid rgba(71,200,255,0.6);transition:.1s;cursor:pointer;}
+.seg-block:hover{background:rgba(71,200,255,0.55);}
+.seg-block.active-seg{background:rgba(232,255,71,0.5);border-color:var(--accent);}
+/* Playhead */
+.tl-playhead{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--accent);pointer-events:none;z-index:10;}
+.tl-playhead::before{content:'';position:absolute;top:0;left:-4px;width:10px;height:10px;background:var(--accent);border-radius:50%;}
+/* Hover time tooltip */
+.tl-tooltip{position:absolute;top:-28px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-size:10px;color:var(--text);pointer-events:none;display:none;white-space:nowrap;transform:translateX(-50%);}
+
+/* Hour labels row */
+.tl-labels{display:flex;margin-top:2px;}
+.tl-label{flex:1;font-size:9px;color:var(--muted);text-align:left;padding-left:2px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BETMAN <span>PLAYBACK</span></div>
+  <div class="header-controls">
+    <select id="sel-camera" class="hsel" style="min-width:140px" onchange="onCameraChange()">
+      <option value="">— SELECT TABLES —</option>
+    </select>
+    <input id="sel-date" type="date" class="hsel" onchange="onDateChange()">
+    <span id="status">SELECT A TABLES</span>
+    <!-- <a class="hbtn" href="recordings.html">☰ VIDEO MANAGERMENT</a> -->
+    <a class="hbtn" href="index.html">← LIVE</a>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Sidebar camera list -->
+  <div class="sidebar">
+    <div class="sidebar-title">TABELES</div>
+    <div class="sidebar-list" id="sidebar-list"></div>
+  </div>
+
+  <!-- Video + timeline -->
+  <div class="video-area">
+    <div class="video-wrap">
+      <video id="player" controls></video>
+      <div class="video-overlay" id="overlay">
+        <div class="overlay-icon">⏺</div>
+        <div class="overlay-text">Select a Table and date<br>then click on the timeline to play</div>
+      </div>
+      <div class="seg-badge" id="seg-badge" style="display:none">
+        SEG <span id="seg-cur">—</span> / <span id="seg-tot">—</span> &nbsp;·&nbsp; <span id="seg-name">—</span>
+      </div>
+      <div class="loading-bar" id="loading-bar"></div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-wrap">
+      <div class="tl-top">
+        <div class="tl-time" id="tl-time">00:00:00</div>
+        <div class="tl-seg-info" id="tl-seg-info">Click on the timeline to jump to any time</div>
+        <div class="tl-controls">
+          <button class="tl-btn" id="btn-prev" onclick="prevSegment()" disabled>‹ PREV</button>
+          <button class="tl-btn" id="btn-play" onclick="togglePlay()" disabled>▶ PLAY</button>
+          <button class="tl-btn" id="btn-next" onclick="nextSegment()" disabled>NEXT ›</button>
+        </div>
+      </div>
+
+      <div class="tl-bar-wrap" id="tl-bar-wrap">
+        <div class="tl-bg"></div>
+        <div class="tl-grid" id="tl-grid"></div>
+        <div class="tl-segments" id="tl-segments"></div>
+        <div class="tl-playhead" id="tl-playhead" style="display:none"></div>
+        <div class="tl-tooltip" id="tl-tooltip"></div>
+      </div>
+      <div class="tl-labels" id="tl-labels"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TABLES = [
+  { name:"BAC01", key:"bac01" },
+  { name:"BAC02", key:"bac02" },
+  { name:"BAC03", key:"bac03" },
+  { name:"BAC05", key:"bac05" },
+  { name:"BAC06", key:"bac06" },
+  { name:"BAC07", key:"bac07" },
+  { name:"BAC08", key:"bac08" },
+  { name:"BAC09", key:"bac09" },
+  { name:"DT01",  key:"dt01"  },
+  { name:"NN01",  key:"nn01"  },
+  { name:"SD01",  key:"sd01"  },
+  { name:"SB01",  key:"sb01"  },
+  { name:"SG01",  key:"3k01"  },
+  { name:"RL01",  key:"rol301"},
+  { name:"MJ01",  key:"mj01"  },
+];
+
+const RECORDINGS_BASE = "/recordings/";
+const API_BASE = "/api";
+const SEG_DURATION = 600; // seconds per segment (10 min) — change to 3600 if using 1hr segments
+
+const player     = document.getElementById('player');
+const overlay    = document.getElementById('overlay');
+const tlTime     = document.getElementById('tl-time');
+const tlSegInfo  = document.getElementById('tl-seg-info');
+const segBadge   = document.getElementById('seg-badge');
+const tlPlayhead = document.getElementById('tl-playhead');
+const loadingBar = document.getElementById('loading-bar');
+
+let activeTable  = null;
+let activeDate   = "";
+let dayFiles     = [];   // all segments for selected camera+date
+let queueIndex   = -1;  // current segment index
+let isPlaying    = false;
+
+// ── Build sidebar & camera dropdown ──────────────────────────────────────────
+const sidebarList = document.getElementById('sidebar-list');
+const selCamera   = document.getElementById('sel-camera');
+
+TABLES.forEach(t => {
+  // Sidebar
+  const item = document.createElement('div');
+  item.className = 'cam-item';
+  item.dataset.key = t.key;
+  item.innerHTML = `<div class="cam-dot"></div><span>${t.name}</span>`;
+  item.onclick = () => selectCamera(t);
+  sidebarList.appendChild(item);
+
+  // Dropdown
+  const opt = document.createElement('option');
+  opt.value = t.key;
+  opt.textContent = t.name;
+  selCamera.appendChild(opt);
+});
+
+// Set today's date as default
+const today = new Date().toISOString().slice(0,10);
+document.getElementById('sel-date').value = today;
+activeDate = today;
+
+// ── Build 24-hour timeline grid ───────────────────────────────────────────────
+const tlGrid   = document.getElementById('tl-grid');
+const tlLabels = document.getElementById('tl-labels');
+for (let h = 0; h < 24; h++) {
+  const div = document.createElement('div');
+  div.className = 'tl-hour';
+  tlGrid.appendChild(div);
+
+  const lbl = document.createElement('div');
+  lbl.className = 'tl-label';
+  lbl.textContent = h.toString().padStart(2,'0') + ':00';
+  tlLabels.appendChild(lbl);
+}
+
+// ── Timeline mouse interaction ────────────────────────────────────────────────
+const tlBarWrap  = document.getElementById('tl-bar-wrap');
+const tlTooltip  = document.getElementById('tl-tooltip');
+
+tlBarWrap.addEventListener('mousemove', e => {
+  const rect  = tlBarWrap.getBoundingClientRect();
+  const pct   = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const totalSec = pct * 86400;
+  const hh = Math.floor(totalSec / 3600);
+  const mm = Math.floor((totalSec % 3600) / 60);
+  tlTooltip.style.display = 'block';
+  tlTooltip.style.left = (pct * 100) + '%';
+  tlTooltip.textContent = `${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}`;
+});
+
+tlBarWrap.addEventListener('mouseleave', () => {
+  tlTooltip.style.display = 'none';
+});
+
+tlBarWrap.addEventListener('click', e => {
+  if (!dayFiles.length) return;
+  const rect    = tlBarWrap.getBoundingClientRect();
+  const pct     = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const clickSec = pct * 86400;
+
+  // Find the segment that covers this time
+  const idx = findSegmentAtSecond(clickSec);
+  if (idx === -1) {
+    setStatus('No recording at this time');
+    return;
+  }
+
+  const segStartSec = fileToSeconds(dayFiles[idx].name);
+  const offsetInSeg = Math.max(0, clickSec - segStartSec);
+  playSegment(idx, offsetInSeg);
+});
+
+// ── Camera & date selection ───────────────────────────────────────────────────
+function onCameraChange() {
+  const key = selCamera.value;
+  if (!key) return;
+  const t = TABLES.find(t => t.key === key);
+  if (t) selectCamera(t);
+}
+
+function onDateChange() {
+  activeDate = document.getElementById('sel-date').value;
+  if (activeTable) loadDay(activeTable, activeDate);
+}
+
+function selectCamera(t) {
+  activeTable = t;
+  selCamera.value = t.key;
+
+  document.querySelectorAll('.cam-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.key === t.key)
+  );
+  loadDay(t, activeDate);
+}
+
+async function loadDay(table, date) {
+  setStatus('Loading...');
+  dayFiles = [];
+  queueIndex = -1;
+  renderTimeline([]);
+  updateControls();
+
+  try {
+    const res  = await fetch(`${API_BASE}/list?key=${encodeURIComponent(table.key)}`);
+    const data = await res.json();
+    const all  = data.files || [];
+
+    // Filter to selected date
+    dayFiles = all
+      .filter(f => f.name.startsWith(date))
+      .sort((a,b) => a.name.localeCompare(b.name));
+
+    if (dayFiles.length === 0) {
+      setStatus(`No recordings for ${date}`);
+      renderTimeline([]);
+      return;
+    }
+
+    setStatus(`<span>${dayFiles.length} segment(s)</span> on ${date} — click timeline to play`);
+    renderTimeline(dayFiles);
+    updateControls();
+
+    // Mark camera as having data
+    const sidebarItem = document.querySelector(`.cam-item[data-key="${table.key}"]`);
+    if (sidebarItem) sidebarItem.classList.add('has-data');
+
+  } catch(e) {
+    setStatus('Error loading recordings');
+  }
+}
+
+// ── Timeline rendering ────────────────────────────────────────────────────────
+function renderTimeline(files) {
+  const tlSegs = document.getElementById('tl-segments');
+  tlSegs.innerHTML = '';
+
+  files.forEach((f, i) => {
+    const startSec = fileToSeconds(f.name);
+    const endSec   = startSec + SEG_DURATION;
+    const left  = (startSec / 86400) * 100;
+    const width = (SEG_DURATION / 86400) * 100;
+
+    const block = document.createElement('div');
+    block.className = 'seg-block';
+    block.style.left  = left + '%';
+    block.style.width = Math.max(width, 0.3) + '%';
+    block.title = f.name;
+    block.dataset.idx = i;
+    block.onclick = e => {
+      e.stopPropagation();
+      playSegment(i, 0);
+    };
+    tlSegs.appendChild(block);
+  });
+
+  updatePlayhead();
+}
+
+function updatePlayhead() {
+  if (queueIndex < 0 || !dayFiles.length) {
+    tlPlayhead.style.display = 'none';
+    return;
+  }
+  const seg = dayFiles[queueIndex];
+  const segStartSec = fileToSeconds(seg.name);
+  const currentSec  = segStartSec + (player.currentTime || 0);
+  const pct = (currentSec / 86400) * 100;
+  tlPlayhead.style.display = 'block';
+  tlPlayhead.style.left = pct + '%';
+
+  // Highlight active segment block
+  document.querySelectorAll('.seg-block').forEach(b => {
+    b.classList.toggle('active-seg', parseInt(b.dataset.idx) === queueIndex);
+  });
+}
+
+// ── Playback ──────────────────────────────────────────────────────────────────
+function playSegment(idx, offsetSeconds = 0) {
+  if (idx < 0 || idx >= dayFiles.length) return;
+  queueIndex = idx;
+  const f = dayFiles[idx];
+
+  overlay.classList.add('hidden');
+  segBadge.style.display = 'block';
+  document.getElementById('seg-cur').textContent  = idx + 1;
+  document.getElementById('seg-tot').textContent  = dayFiles.length;
+  document.getElementById('seg-name').textContent = f.name.replace('.mp4','').slice(11).replace(/-/g,':');
+
+  // Loading indicator
+  loadingBar.style.width = '30%';
+  setTimeout(() => loadingBar.style.width = '70%', 300);
+
+  player.src = RECORDINGS_BASE + activeTable.key + '/' + f.name;
+  player.load();
+  player.oncanplay = () => {
+    loadingBar.style.width = '100%';
+    setTimeout(() => loadingBar.style.width = '0%', 400);
+    if (offsetSeconds > 0) player.currentTime = offsetSeconds;
+    player.play().catch(()=>{});
+    isPlaying = true;
+    document.getElementById('btn-play').textContent = '⏸ PAUSE';
+    player.oncanplay = null;
+  };
+
+  updateControls();
+  updatePlayhead();
+
+  const segStartSec = fileToSeconds(f.name);
+  const totalSec = segStartSec + offsetSeconds;
+  const hh = Math.floor(totalSec/3600);
+  const mm = Math.floor((totalSec%3600)/60);
+  tlSegInfo.innerHTML = `Playing <span>${f.name.replace('.mp4','')}</span>`;
+}
+
+function findSegmentAtSecond(sec) {
+  for (let i = 0; i < dayFiles.length; i++) {
+    const start = fileToSeconds(dayFiles[i].name);
+    const end   = start + SEG_DURATION;
+    if (sec >= start && sec < end) return i;
+  }
+  // Find nearest segment
+  let best = -1, bestDist = Infinity;
+  dayFiles.forEach((f, i) => {
+    const d = Math.abs(fileToSeconds(f.name) - sec);
+    if (d < bestDist) { bestDist = d; best = i; }
+  });
+  return bestDist < SEG_DURATION * 2 ? best : -1;
+}
+
+// Parse YYYY-MM-DD_HH-MM-SS.mp4 → seconds since midnight
+function fileToSeconds(filename) {
+  const m = filename.match(/_(\d{2})-(\d{2})-(\d{2})/);
+  if (!m) return 0;
+  return parseInt(m[1])*3600 + parseInt(m[2])*60 + parseInt(m[3]);
+}
+
+function prevSegment() { if (queueIndex > 0) playSegment(queueIndex - 1, 0); }
+function nextSegment() { if (queueIndex < dayFiles.length-1) playSegment(queueIndex + 1, 0); }
+
+function togglePlay() {
+  if (!player.src) return;
+  if (player.paused) { player.play(); isPlaying = true; document.getElementById('btn-play').textContent = '⏸ PAUSE'; }
+  else { player.pause(); isPlaying = false; document.getElementById('btn-play').textContent = '▶ PLAY'; }
+}
+
+function updateControls() {
+  const hasFiles = dayFiles.length > 0;
+  document.getElementById('btn-play').disabled = !hasFiles || queueIndex < 0;
+  document.getElementById('btn-prev').disabled = queueIndex <= 0;
+  document.getElementById('btn-next').disabled = queueIndex < 0 || queueIndex >= dayFiles.length-1;
+}
+
+function setStatus(html) {
+  document.getElementById('status').innerHTML = html;
+}
+
+// Auto-advance when segment ends
+player.addEventListener('ended', () => {
+  if (queueIndex >= 0 && queueIndex < dayFiles.length - 1) {
+    playSegment(queueIndex + 1, 0);
+  } else {
+    isPlaying = false;
+    document.getElementById('btn-play').textContent = '▶ PLAY';
+  }
+});
+
+// Update playhead and time display during playback
+player.addEventListener('timeupdate', () => {
+  updatePlayhead();
+  const seg = dayFiles[queueIndex];
+  if (!seg) return;
+  const segStartSec = fileToSeconds(seg.name);
+  const totalSec = segStartSec + player.currentTime;
+  const hh = Math.floor(totalSec/3600).toString().padStart(2,'0');
+  const mm = Math.floor((totalSec%3600)/60).toString().padStart(2,'0');
+  const ss = Math.floor(totalSec%60).toString().padStart(2,'0');
+  tlTime.textContent = `${hh}:${mm}:${ss}`;
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  if (e.key === 'ArrowLeft')  { player.currentTime = Math.max(0, player.currentTime - 10); }
+  if (e.key === 'ArrowRight') { player.currentTime = player.currentTime + 10; }
+  if (e.key === 'ArrowUp')    prevSegment();
+  if (e.key === 'ArrowDown')  nextSegment();
+});
+</script>
+</body>
+</html>
